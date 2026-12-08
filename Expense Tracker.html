@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Expense Tracker</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: #f4f6f8; color: #222; display: flex; justify-content: center; padding: 30px 15px; margin: 0; }
+    .container { background: #fff; width: 100%; max-width: 450px; padding: 24px; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
+    h1 { margin: 0 0 16px; font-size: 1.5rem; text-align: center; }
+    .balance-box { text-align: center; margin-bottom: 20px; }
+    .balance-box h2 { margin: 4px 0; font-size: 2rem; }
+    .summary { display: flex; justify-content: space-between; background: #f9fafb; padding: 14px; border-radius: 8px; margin-bottom: 20px; border: 1px solid #e5e7eb; }
+    .summary div { text-align: center; width: 48%; }
+    .summary p { margin: 4px 0 0; font-weight: bold; font-size: 1.1rem; }
+    .inc { color: #16a34a; }
+    .exp { color: #dc2626; }
+    form { display: flex; flex-direction: column; gap: 10px; margin-bottom: 24px; }
+    input, select, button { padding: 10px; border: 1px solid #d1d5db; border-radius: 6px; font-size: 0.95rem; }
+    button { background: #2563eb; color: #fff; border: none; font-weight: 600; cursor: pointer; }
+    button:hover { background: #1d4ed8; }
+    ul { list-style: none; padding: 0; margin: 0; max-height: 280px; overflow-y: auto; }
+    li { display: flex; justify-content: space-between; align-items: center; padding: 10px; border-bottom: 1px solid #eee; }
+    li.plus { border-left: 4px solid #16a34a; }
+    li.minus { border-left: 4px solid #dc2626; }
+    .del-btn { background: #ef4444; color: #fff; border: none; padding: 4px 8px; border-radius: 4px; cursor: pointer; font-size: 0.8rem; margin-left: 10px; }
+    .meta { font-size: 0.8rem; color: #6b7280; display: block; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Expense Tracker</h1>
+    <div class="balance-box">
+      <span>Your Balance</span>
+      <h2 id="balance">₹0.00</h2>
+    </div>
+    <div class="summary">
+      <div><span>Income</span><p id="income" class="inc">+₹0.00</p></div>
+      <div><span>Expense</span><p id="expense" class="exp">-₹0.00</p></div>
+    </div>
+
+    <form id="tx-form">
+      <input type="text" id="desc" placeholder="Description (e.g., Groceries, Salary)" required />
+      <input type="number" id="amount" step="0.01" placeholder="Amount (₹)" required />
+      <select id="type">
+        <option value="expense">Expense (-)</option>
+        <option value="income">Income (+)</option>
+      </select>
+      <select id="category">
+        <option value="Food">Food</option>
+        <option value="Transport">Transport</option>
+        <option value="Bills">Bills & Utilities</option>
+        <option value="Shopping">Shopping</option>
+        <option value="Salary">Salary / Other</option>
+      </select>
+      <button type="submit">Add Transaction</button>
+    </form>
+
+    <h3>History</h3>
+    <ul id="list"></ul>
+  </div>
+
+  <script>
+    const balanceEl = document.getElementById('balance');
+    const incomeEl = document.getElementById('income');
+    const expenseEl = document.getElementById('expense');
+    const listEl = document.getElementById('list');
+    const form = document.getElementById('tx-form');
+
+    let transactions = JSON.parse(localStorage.getItem('transactions')) || [];
+
+    function updateUI() {
+      listEl.innerHTML = '';
+      let inc = 0, exp = 0;
+
+      transactions.forEach(tx => {
+        const isInc = tx.type === 'income';
+        if (isInc) inc += tx.amount;
+        else exp += tx.amount;
+
+        const li = document.createElement('li');
+        li.className = isInc ? 'plus' : 'minus';
+        li.innerHTML = `
+          <div>
+            <strong>${tx.desc}</strong>
+            <span class="meta">${tx.category} • ${tx.date}</span>
+          </div>
+          <div>
+            <span>${isInc ? '+' : '-'}₹${tx.amount.toFixed(2)}</span>
+            <button class="del-btn" onclick="deleteTx(${tx.id})">X</button>
+          </div>
+        `;
+        listEl.appendChild(li);
+      });
+
+      const total = inc - exp;
+      balanceEl.textContent = `₹${total.toFixed(2)}`;
+      incomeEl.textContent = `+₹${inc.toFixed(2)}`;
+      expenseEl.textContent = `-₹${exp.toFixed(2)}`;
+      localStorage.setItem('transactions', JSON.stringify(transactions));
+    }
+
+    form.addEventListener('submit', e => {
+      e.preventDefault();
+      const desc = document.getElementById('desc').value.trim();
+      const amount = parseFloat(document.getElementById('amount').value);
+      const type = document.getElementById('type').value;
+      const category = document.getElementById('category').value;
+
+      if (!desc || isNaN(amount) || amount <= 0) return;
+
+      transactions.unshift({
+        id: Date.now(),
+        desc,
+        amount,
+        type,
+        category,
+        date: new Date().toLocaleDateString('en-IN')
+      });
+
+      form.reset();
+      updateUI();
+    });
+
+    function deleteTx(id) {
+      transactions = transactions.filter(tx => tx.id !== id);
+      updateUI();
+    }
+
+    updateUI();
+  </script>
+</body>
+</html>
+
