@@ -3,5 +3,5 @@
 
 #***Team Members***
 1. Divya
-2. Prajwal
+2. Kartik 
 3. Sahil
